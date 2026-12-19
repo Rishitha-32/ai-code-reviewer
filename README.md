@@ -2,6 +2,8 @@
 
 A Python code quality analysis tool with an interactive Streamlit dashboard. Upload or paste a Python file and it reviews the structure of your code, detects common issues, generates docstring templates, scores each function, and lets you download the report as CSV.
 
+**Live demo:** https://ai-code-reviewer-rishi.streamlit.app
+
 ## Features
 
 - Static code analysis using Python's `ast` module (functions, classes, imports)
