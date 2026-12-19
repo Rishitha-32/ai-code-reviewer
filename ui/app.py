@@ -1,3 +1,8 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import streamlit as st
 import pandas as pd
 from core.parser import CodeParser
@@ -6,13 +11,14 @@ from core.docstring_generator import DocstringGenerator
 from core.validator import Validator
 from core.metrics import Metrics
 
-st.set_page_config(page_title="AI Reviewer", layout="wide")
+st.set_page_config(page_title="AI Code Review Assistant", layout="wide")
 
 # ---------- SIDEBAR ----------
 st.sidebar.title("AI Reviewer")
 
 st.sidebar.subheader("Upload File")
 uploaded_file = st.sidebar.file_uploader("Upload Python file", type=["py"])
+pasted_code = st.sidebar.text_area("Or paste Python code here", height=180)
 
 st.sidebar.subheader("Filters")
 show_good = st.sidebar.checkbox("Show Good", True)
@@ -31,7 +37,7 @@ st.caption("Smart Python Code Quality Analyzer")
 st.divider()
 
 # ---------- EMPTY STATE ----------
-if not uploaded_file:
+if not uploaded_file and not pasted_code.strip():
     st.info("Upload a Python file from sidebar to begin analysis")
 
     col1, col2, col3 = st.columns(3)
@@ -45,14 +51,19 @@ if not uploaded_file:
     st.success("Ready for Analysis")
 
 # ---------- RUN ANALYSIS ----------
-if uploaded_file and run_btn:
+if (uploaded_file or pasted_code.strip()) and run_btn:
 
     with st.spinner("Analyzing code..."):
 
-        with open("temp.py", "wb") as f:
-            f.write(uploaded_file.read())
+        code_text = uploaded_file.read().decode("utf-8", errors="ignore") if uploaded_file else pasted_code
+        with open("temp.py", "w", encoding="utf-8") as f:
+            f.write(code_text)
 
-        parser = CodeParser("temp.py")
+        try:
+            parser = CodeParser("temp.py")
+        except SyntaxError as e:
+            st.error(f"Your code has a syntax error at line {e.lineno}: {e.msg}. Please fix it and run again.")
+            st.stop()
         analyzer = Analyzer(parser)
         docgen = DocstringGenerator()
         validator = Validator()
